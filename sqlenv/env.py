@@ -58,7 +58,8 @@ class Task:
 # Registry: (name, ordered, make(rng) -> (question, ref_sql)). Easy -> hard.
 def _count_cat_price(r):
     c, p = r.choice(CATEGORIES), r.choice([50, 100, 150, 200, 250, 300])
-    return (f"Có bao nhiêu sản phẩm thuộc danh mục '{c}' có giá trên {p} (nghìn đồng)?",
+    # v0 said "giá trên {p} (nghìn đồng)" without saying price is stored in nghìn đồng: model scaled it, 0/32 PASS
+    return (f"Có bao nhiêu sản phẩm thuộc danh mục '{c}' có price > {p}? (cột price đã lưu theo đơn vị nghìn đồng)",
             f"SELECT COUNT(*) FROM products WHERE category = '{c}' AND price > {p}")
 
 

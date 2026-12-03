@@ -255,3 +255,36 @@ task 63 run 1: 4.47s
 task 63 run 2: 6.14s
 task 63 run 3: 5.71s
 new runs: 230
+task 0 run 0: 4.61s
+task 0 run 1: 10.26s
+task 0 run 2: 4.01s
+task 0 run 3: 4.0s
+task 8 run 0: 4.63s
+task 8 run 1: 4.46s
+task 8 run 2: 5.3s
+task 8 run 3: 5.29s
+task 16 run 0: 6.71s
+task 16 run 1: 10.75s
+task 16 run 2: 5.09s
+task 16 run 3: 3.92s
+task 24 run 0: 5.96s
+task 24 run 1: 4.91s
+task 24 run 2: 3.93s
+task 24 run 3: 5.05s
+task 32 run 0: 5.05s
+task 32 run 1: 4.26s
+task 32 run 2: 5.79s
+task 32 run 3: 5.36s
+task 40 run 0: 4.52s
+task 40 run 1: 5.61s
+task 40 run 2: 3.91s
+task 40 run 3: 5.91s
+task 48 run 0: 4.7s
+task 48 run 1: 4.11s
+task 48 run 2: 17.47s
+task 48 run 3: 5.64s
+task 56 run 0: 5.89s
+task 56 run 1: 5.4s
+task 56 run 2: 3.93s
+task 56 run 3: 4.58s
+new runs: 32

@@ -7,24 +7,20 @@
     "4": 64
   },
   "n_runs": 256,
-  "pass_v1": 96,
-  "pass_v2": 91,
+  "pass_v1": 100,
+  "pass_v2": 95,
   "caught_by_v2": 5,
-  "kept": 78,
+  "kept": 82,
   "duplicates_dropped": 13,
-  "rejected": 165,
+  "rejected": 161,
   "reasons": {
-    "wrong_result_A": 120,
-    "error": 36,
+    "wrong_result_A": 109,
+    "error": 42,
     "wrong_result_B": 5,
     "format": 3,
-    "wrong_columns": 1
+    "wrong_columns": 2
   },
   "pass_rate_by_template": {
-    "count_cat_price": [
-      0,
-      32
-    ],
     "low_stock_names": [
       13,
       32
@@ -52,10 +48,14 @@
     "avg_price_max_cat": [
       3,
       32
+    ],
+    "count_cat_price": [
+      4,
+      32
     ]
   },
   "tasks_all_pass": 4,
-  "tasks_all_fail": 20,
-  "tasks_mixed": 40,
+  "tasks_all_fail": 16,
+  "tasks_mixed": 44,
   "mean_seconds_per_run": 7.7
 }

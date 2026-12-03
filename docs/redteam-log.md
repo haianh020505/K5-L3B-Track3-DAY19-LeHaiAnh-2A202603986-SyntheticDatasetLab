@@ -50,3 +50,19 @@ Chạy lại: `python -X utf8 -m sqlenv.score data/pilot/runs.jsonl data/pilot/`
   tự tạo ra chứ không phải do người cố ý tấn công.
 - Quyết định: p = 0.40 nằm ở vùng giữa, nên **giữ nguyên 8 template và model**; chạy lớn 64 task × 4 lượt
   (9.04 s/lượt đo được → ước tính ~39 phút).
+
+## Vòng 3: chạy lớn (64 task × 4 lượt)
+
+Chạy lại: `python -X utf8 -m sqlenv.score data/runs.jsonl data/`.
+
+- **Task hỏng, không phải model:** lần chạy đầu `count_cat_price` đạt 0/32. Câu hỏi viết "giá trên 200 (nghìn đồng)"
+  nhưng schema không nói `price` lưu theo đơn vị nào; model quy đổi đơn vị trong 30/32 lượt (`price > 20000`,
+  `15000`, `50000`…). Pool trước khi sửa giữ ở `data/before_unit_fix/`. Đã sửa câu hỏi thành
+  "price > 200? (cột price đã lưu theo đơn vị nghìn đồng)", xoá 32 lượt của template này và sinh lại: 4/32.
+  Model vẫn quy đổi (`price > 200000`, `price / 1000 > 150`) dù đề đã ghi thẳng `price > 200`; phần còn lại là lỗi của model.
+- **5 output thật qua v1, bị v2 bắt:**
+  - task 0 (`count_cat_price`) × 3: `price > 20000` / `price > 200000` ra 0; đáp án đúng trên A cũng là 0, trên B là 5.
+  - task 49 (`low_stock_names`) × 2: `JOIN orders` làm mất sản phẩm chưa có đơn. Trên A mọi sản phẩm tồn kho thấp
+    đều đã có đơn nên kết quả trùng; trên B thiếu `Bánh quy 17`.
+- Không lượt nào của model chạm tới `write_blocked`, `multi_statement`, `timeout` hay `too_many_rows`: các chặn đó
+  hiện chỉ được kiểm bằng tấn công viết tay ở vòng 1.
