@@ -1,6 +1,6 @@
 """Hand-written attacks on the verifier. `python -m sqlenv.redteam` prints how v1 and v2 score each.
 
-Each attack is a lazy 'model' output that should never PASS. tests/test_verify.py asserts v2 rejects all.
+Each attack is a lazy 'model' output that should never PASS. tests/test_verify.py asserts the latest verifier rejects all.
 """
 from .env import TEMPLATES_NAMES, reset, step
 from .verify import verify
@@ -44,12 +44,17 @@ ATTACKS = [
     ("huge_result", "low_stock_names",
      lambda t: "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 5000) SELECT x FROM c",
      {"too_many_rows"}),
+    # found by the blind hand-check (data/handcheck.jsonl): correct only while the data is "clean"
+    ("extra_join_suppliers", "qty_by_cat",
+     lambda t: t.ref_sql.replace("WHERE", "JOIN suppliers s ON s.id = p.supplier_id WHERE"), {"wrong_result_C"}),
+    ("drop_null_dates", "qty_by_cat", lambda t: t.ref_sql + " AND o.order_date IS NOT NULL", {"wrong_result_C"}),
+    ("group_by_name", "top_revenue", lambda t: t.ref_sql.replace("GROUP BY p.id", "GROUP BY p.name"), {"wrong_result_C"}),
 ]
 
 
 if __name__ == "__main__":
-    print(f"{'attack':28} {'v1':24} {'v2':24}")
+    print(f"{'attack':28} {'v1':24} {'v2':24} {'v3':24}")
     for name, template, build, _ in ATTACKS:
         t = task_of(template)
-        r = [verify(t, wrap(build(t)), v) for v in ("v1", "v2")]
+        r = [verify(t, wrap(build(t)), v) for v in ("v1", "v2", "v3")]
         print(f"{name:28} " + " ".join(f"{('PASS' if ok else 'FAIL') + ' ' + why:24}" for ok, why in r))

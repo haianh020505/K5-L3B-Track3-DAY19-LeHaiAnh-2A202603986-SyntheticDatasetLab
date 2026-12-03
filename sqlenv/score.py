@@ -1,7 +1,7 @@
-"""Re-score every raw run with verifier v1 and v2, then filter.
+"""Re-score every raw run with verifier v1, v2 and v3, then filter by v3.
 
 python -m sqlenv.score data/runs.jsonl data/
-Writes kept.jsonl (v2 PASS, deduplicated), rejected.jsonl (v2 FAIL + reason), stats.json.
+Writes kept.jsonl (v3 PASS, deduplicated), rejected.jsonl (v3 FAIL + reason), stats.json.
 """
 import json
 import os
@@ -22,24 +22,23 @@ def score(runs_path: str, out_dir: str) -> dict:
         runs = [json.loads(line) for line in f if line.strip()]
     tasks = {}
     kept, rejected, seen = [], [], set()
-    pass_v1 = pass_v2 = caught = dups = 0
+    passes, dups = Counter(), 0
     by_template = defaultdict(lambda: [0, 0])
     by_task = defaultdict(list)
     for r in runs:
         t = tasks.setdefault(r["task_id"], reset(r["task_id"]))
         ok1, _ = verify(t, r["completion"], "v1")
-        ok2, reason = verify(t, r["completion"], "v2")
-        pass_v1 += ok1
-        pass_v2 += ok2
-        caught += ok1 and not ok2
-        by_template[t.template][0] += ok2
+        ok2, _ = verify(t, r["completion"], "v2")
+        ok, reason = verify(t, r["completion"], "v3")
+        passes.update(pass_v1=ok1, pass_v2=ok2, pass_v3=ok, caught_by_v2=ok1 and not ok2, caught_by_v3=ok2 and not ok)
+        by_template[t.template][0] += ok
         by_template[t.template][1] += 1
-        by_task[t.task_id].append(ok2)
+        by_task[t.task_id].append(ok)
         sql = extract_sql(r["completion"])
         base = {"task_id": t.task_id, "run": r["run"], "template": t.template, "prompt": r["prompt"],
                 "completion": r["completion"], "sql": sql}
-        if not ok2:
-            rejected.append({**base, "reason": reason, "passed_v1": ok1})
+        if not ok:
+            rejected.append({**base, "reason": reason, "passed_v1": ok1, "passed_v2": ok2})
             continue
         key = (t.task_id, " ".join(sql.split()))
         if key in seen:
@@ -55,9 +54,7 @@ def score(runs_path: str, out_dir: str) -> dict:
         "n_tasks": len(by_task),
         "k": dict(Counter(len(v) for v in by_task.values())),
         "n_runs": len(runs),
-        "pass_v1": pass_v1,
-        "pass_v2": pass_v2,
-        "caught_by_v2": caught,
+        **{k: passes[k] for k in ("pass_v1", "pass_v2", "pass_v3", "caught_by_v2", "caught_by_v3")},
         "kept": len(kept),
         "duplicates_dropped": dups,
         "rejected": len(rejected),

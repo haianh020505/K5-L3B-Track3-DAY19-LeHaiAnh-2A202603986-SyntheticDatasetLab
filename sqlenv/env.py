@@ -23,7 +23,7 @@ MAX_ROWS = 1000
 MAX_STEPS = 100  # progress-handler calls x 10k VM instructions = ~1M instructions, then "timeout"
 
 
-def build_db(seed: int) -> sqlite3.Connection:
+def build_db(seed: int, edge: bool = False) -> sqlite3.Connection:
     rng = random.Random(seed)
     db = sqlite3.connect(":memory:")
     db.executescript(SCHEMA)
@@ -40,6 +40,16 @@ def build_db(seed: int) -> sqlite3.Connection:
         (i, rng.randint(1, N_PRODUCTS), rng.randint(1, 20),
          f"{rng.choice([2024, 2025])}-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}", rng.choice(CITIES))
         for i in range(1, N_ORDERS + 1)])
+    if edge:  # snapshot C: rows that clean data never has, so SQL relying on "clean" invariants fails
+        oid = N_ORDERS
+        for j, cat in enumerate(CATEGORIES):
+            pid = N_PRODUCTS + 1 + j
+            twin = next((p[1] for p in products if p[2] == cat), f"{NOUNS[cat][0]} {pid}")
+            db.execute("INSERT INTO products VALUES (?,?,?,?,?,NULL)", (pid, twin, cat, 500, 5))  # no supplier, duplicate name
+            db.executemany("INSERT INTO orders VALUES (?,?,?,?,?)", [
+                (oid + 1, pid, 20, f"{rng.choice([2024, 2025])}-06-15", rng.choice(CITIES)),
+                (oid + 2, pid, 20, None, rng.choice(CITIES))])  # order without a date
+            oid += 2
     db.commit()
     return db
 
@@ -131,9 +141,9 @@ def _read_only(action, *_):
     return sqlite3.SQLITE_OK if action in ok else sqlite3.SQLITE_DENY
 
 
-def run_sql(seed: int, sql: str):
+def run_sql(seed: int, sql: str, edge: bool = False):
     """Execute on a fresh snapshot: read-only, step-limited, row-capped. -> (rows, error)."""
-    db = build_db(seed)
+    db = build_db(seed, edge)
     db.set_authorizer(_read_only)
     ticks = [0]
 
@@ -153,6 +163,9 @@ def run_sql(seed: int, sql: str):
 
 
 def step(task: Task, sql: str, snapshot: str = "A"):
+    """Snapshots A and B are clean random data; C (seed + 200000) adds edge-case rows."""
+    if snapshot == "C":
+        return run_sql(task.seed_a + 200000, sql, edge=True)
     return run_sql(task.seed_a if snapshot == "A" else task.seed_b, sql)
 
 

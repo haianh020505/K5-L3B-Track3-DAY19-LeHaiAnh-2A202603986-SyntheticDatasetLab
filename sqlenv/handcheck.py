@@ -1,12 +1,15 @@
 """Blind hand-check: a human judges SQL without seeing the verifier's verdict, then we count agreement.
 
 python -X utf8 -m sqlenv.handcheck            # 10 kept + 10 rejected, fixed seed, writes data/handcheck.jsonl
+python -X utf8 -m sqlenv.handcheck --report   # saved human labels vs verifier v1/v2/v3, no re-grading
 """
 import argparse
 import json
 import random
 
 from .env import SCHEMA, reset
+from .redteam import wrap
+from .verify import verify
 
 
 def main(n: int, data: str, out: str):
@@ -34,10 +37,21 @@ def main(n: int, data: str, out: str):
             print(f"  LỆCH task {x['task_id']} run {x['run']}: người={x['human']} verifier={x['verifier']} ({x['reason']})")
 
 
+def report(out: str):
+    rows = [json.loads(l) for l in open(out, encoding="utf-8")]
+    for v in ("v1", "v2", "v3"):
+        got = [verify(reset(x["task_id"]), wrap(x["sql"]), v)[0] if x["sql"] else False for x in rows]
+        agree = sum(g == x["human"] for g, x in zip(got, rows))
+        print(f"{v}: đồng ý {agree}/{len(rows)}; verifier PASS mà người chấm sai: "
+              f"{sum(g and not x['human'] for g, x in zip(got, rows))}; verifier FAIL mà người chấm đúng: "
+              f"{sum(x['human'] and not g for g, x in zip(got, rows))}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=10, help="mẫu mỗi bên (kept / rejected)")
     ap.add_argument("--data", default="data")
     ap.add_argument("--out", default="data/handcheck.jsonl")
+    ap.add_argument("--report", action="store_true", help="chỉ so nhãn đã lưu với verifier")
     a = ap.parse_args()
-    main(a.n, a.data, a.out)
+    report(a.out) if a.report else main(a.n, a.data, a.out)
