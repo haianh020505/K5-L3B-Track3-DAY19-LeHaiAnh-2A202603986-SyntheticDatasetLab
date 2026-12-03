@@ -1,6 +1,5 @@
-# LAB 19 · Text-to-SQL tiếng Việt có verifier · Lê Hải Anh (L3B, làm một mình)
+# LAB 19 · Text-to-SQL tiếng Việt có verifier
 
-Đề bài gốc: [LAB19_BRIEF.md](LAB19_BRIEF.md) · Cách chấm: [RUBRIC.md](RUBRIC.md) · Nhóm: [TEAM.md](TEAM.md)
 
 ## Task và environment
 
