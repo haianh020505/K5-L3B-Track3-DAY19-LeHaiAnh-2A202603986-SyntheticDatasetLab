@@ -1,14 +1,15 @@
 """Verifier: verify(task, completion, version) -> (passed, reason).
 
 v1 runs the model's SQL on snapshot A only. v2 also runs it on snapshot B (different data,
-same schema), so a result hardcoded from A cannot pass. Both rely on env.run_sql being
+same schema), so a result hardcoded from A cannot pass. v3 adds snapshot C with edge-case rows
+(product without supplier, duplicate product name, order without date). All rely on env.run_sql being
 read-only, step-limited and row-capped.
 """
 import re
 
 from .env import MAX_ROWS, Task, step
 
-SNAPSHOTS = {"v1": ("A",), "v2": ("A", "B")}
+SNAPSHOTS = {"v1": ("A",), "v2": ("A", "B"), "v3": ("A", "B", "C")}
 _BLOCK = re.compile(r"```(?:sqlite|sql)?[ \t]*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
 
@@ -39,7 +40,7 @@ def _reason(err: str) -> str:
     return f"error: {err}"
 
 
-def verify(task: Task, completion: str, version: str = "v2") -> tuple[bool, str]:
+def verify(task: Task, completion: str, version: str = "v3") -> tuple[bool, str]:
     sql = extract_sql(completion)
     if sql is None:
         return False, "format"

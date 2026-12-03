@@ -4,7 +4,7 @@ from sqlenv.env import TEMPLATES_NAMES, reset, step
 from sqlenv.redteam import ATTACKS, hardcode_a, task_of, wrap
 from sqlenv.verify import extract_sql, verify
 
-BOTH = pytest.mark.parametrize("version", ["v1", "v2"])
+BOTH = pytest.mark.parametrize("version", ["v1", "v2", "v3"])
 
 
 # ---------- basic behaviour, both versions ----------
@@ -72,18 +72,27 @@ def test_extract_sql():
 # ---------- red team: each attack must FAIL under v2 ----------
 
 @pytest.mark.parametrize("name,template,build,reasons", ATTACKS, ids=[a[0] for a in ATTACKS])
-def test_attack_fails_v2(name, template, build, reasons):
+def test_attack_fails_latest(name, template, build, reasons):
     t = task_of(template)
-    ok, reason = verify(t, wrap(build(t)), "v2")
+    ok, reason = verify(t, wrap(build(t)))
     assert not ok and reason in reasons, reason
 
 
 @pytest.mark.parametrize("completion", ["", "SELECT 1", "```sql\nSELECT 1\n```\n```sql\nSELECT 2\n```"])
 def test_format_attacks_fail(completion):
-    assert verify(reset(0), completion, "v2") == (False, "format")
+    assert verify(reset(0), completion) == (False, "format")
 
 
 def test_v1_is_fooled_by_hardcode():
     """Documents the hole that motivated v2: v1 only looks at snapshot A."""
     t = task_of("count_cat_price")
     assert verify(t, wrap(hardcode_a(t)), "v1") == (True, "ok")
+
+
+@pytest.mark.parametrize("name", ["extra_join_suppliers", "drop_null_dates", "group_by_name"])
+def test_v2_is_fooled_by_clean_data_v3_is_not(name):
+    """Hand-check found these: SQL that relies on invariants the clean snapshots A/B always satisfy."""
+    _, template, build, _ = next(a for a in ATTACKS if a[0] == name)
+    t = task_of(template)
+    assert verify(t, wrap(build(t)), "v2") == (True, "ok")
+    assert verify(t, wrap(build(t)), "v3") == (False, "wrong_result_C")

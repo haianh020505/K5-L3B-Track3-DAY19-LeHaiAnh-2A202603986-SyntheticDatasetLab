@@ -9,13 +9,16 @@
   "n_runs": 256,
   "pass_v1": 96,
   "pass_v2": 91,
+  "pass_v3": 68,
   "caught_by_v2": 5,
-  "kept": 78,
-  "duplicates_dropped": 13,
-  "rejected": 165,
+  "caught_by_v3": 23,
+  "kept": 59,
+  "duplicates_dropped": 9,
+  "rejected": 188,
   "reasons": {
     "wrong_result_A": 120,
     "error": 36,
+    "wrong_result_C": 23,
     "wrong_result_B": 5,
     "format": 3,
     "wrong_columns": 1
@@ -30,19 +33,19 @@
       32
     ],
     "qty_by_cat": [
-      19,
+      7,
       32
     ],
     "supplier_city_products": [
-      10,
+      9,
       32
     ],
     "never_ordered": [
-      6,
+      5,
       32
     ],
     "top_revenue": [
-      14,
+      5,
       32
     ],
     "city_having": [
@@ -54,8 +57,8 @@
       32
     ]
   },
-  "tasks_all_pass": 4,
-  "tasks_all_fail": 20,
-  "tasks_mixed": 40,
+  "tasks_all_pass": 2,
+  "tasks_all_fail": 30,
+  "tasks_mixed": 32,
   "mean_seconds_per_run": 7.7
 }

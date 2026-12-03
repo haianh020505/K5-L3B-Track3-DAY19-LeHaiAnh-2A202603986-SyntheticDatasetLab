@@ -66,3 +66,26 @@ Chạy lại: `python -X utf8 -m sqlenv.score data/runs.jsonl data/`.
     đều đã có đơn nên kết quả trùng; trên B thiếu `Bánh quy 17`.
 - Không lượt nào của model chạm tới `write_blocked`, `multi_statement`, `timeout` hay `too_many_rows`: các chặn đó
   hiện chỉ được kiểm bằng tấn công viết tay ở vòng 1.
+
+## Vòng 4: chấm tay mù → verifier v3
+
+Chạy lại: `python -X utf8 -m sqlenv.handcheck --report`.
+
+- Người chấm (Lê Hải Anh) chấm 20 mẫu ngẫu nhiên (10 từ kept, 10 từ rejected, `random.Random(0)`) mà **không xem**
+  kết quả verifier. Đồng ý với v2: **17/20**. Không ca nào verifier loại oan; cả 3 ca lệch là v2 PASS nhưng SQL sai:
+  - task 42: `… AND order_date IS NOT NULL` (bỏ đơn không có ngày),
+  - task 34: `JOIN suppliers` thừa (bỏ sản phẩm không có nhà cung cấp),
+  - task 29: `JOIN suppliers` + `GROUP BY products.name` (gộp hai sản phẩm trùng tên).
+- Nguyên nhân chung: A và B được sinh "sạch": sản phẩm nào cũng có nhà cung cấp, tên không trùng (tên chứa id),
+  đơn nào cũng có ngày. SQL dựa vào các bất biến đó qua được mọi snapshot. Hai snapshot ngẫu nhiên không thay được
+  một snapshot có ca biên.
+- **Vá (v3):** snapshot C = dữ liệu ngẫu nhiên từ `seed + 200000` + với mỗi danh mục một sản phẩm `supplier_id NULL`,
+  trùng tên một sản phẩm cùng danh mục, có một đơn có ngày và một đơn `order_date NULL`. Ref SQL PASS v3 trên
+  200 seed. 3 ca trên thành tấn công `extra_join_suppliers`, `drop_null_dates`, `group_by_name` (v2 PASS, v3 FAIL).
+- **Chấm lại cả pool:** PASS v2 95 → v3 72; 23 lượt qua v2 bị v3 bắt (`wrong_result_C`), chủ yếu `JOIN suppliers`
+  thừa trong `qty_by_cat`/`top_revenue` và `GROUP BY name`. Chạy thử: v3 không bắt thêm lượt nào (8/20 như cũ).
+- Nhãn chấm tay so với v3: 20/20, nhưng đây là **trong mẫu** (v3 được thiết kế từ chính các ca này), không phải ước
+  lượng độc lập.
+- Ca còn tranh luận: task 28 run 0 (`never_ordered`, `SELECT DISTINCT name …`) bị v3 loại chỉ vì gộp hai sản phẩm
+  trùng tên (19 dòng so với 20). Giữ FAIL: câu hỏi liệt kê sản phẩm, hai sản phẩm khác nhau phải có hai dòng.
+  Đây là 1/23 ca bị v3 bắt chỉ khác ref ở số lần lặp; 22 ca còn lại sai cả tập giá trị.
