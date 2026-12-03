@@ -38,3 +38,15 @@ có kết quả ref trên A ≠ trên B, nên mọi câu trả lời là hằng 
   có giá trị nào bằng ngưỡng). Hai snapshot giảm khả năng này nhưng không loại bỏ được.
 - Verifier chỉ nhìn kết quả, không nhìn lời giải thích. Lập luận sai đi kèm SQL đúng vẫn PASS.
 - Không có tên cột: `SELECT name, COUNT(*)` và `SELECT COUNT(*), name` khác thứ tự cột sẽ FAIL dù đúng ý.
+
+## Vòng 2: chạy thử với model thật (10 task × 2 lượt, `qwen2.5:1.5b`)
+
+Chạy lại: `python -X utf8 -m sqlenv.score data/pilot/runs.jsonl data/pilot/`.
+
+- Pass v2: 8/20 = 0.40. Pass v1: 11/20. 4/10 task có cả PASS lẫn FAIL, 2 task toàn PASS, 4 task toàn FAIL.
+- **3/20 output thật của model qua v1 nhưng bị v2 bắt (`wrong_result_B`).** Ví dụ task 0
+  (`count_cat_price`): model viết `price > 20000` vì nhầm đơn vị nghìn đồng, kết quả 0. Trên snapshot A đáp án
+  đúng cũng là 0 nên v1 chấm PASS; snapshot B lộ ra lỗi. Đúng kiểu lỗ hổng `SELECT 0` ở vòng 1, nhưng do model
+  tự tạo ra chứ không phải do người cố ý tấn công.
+- Quyết định: p = 0.40 nằm ở vùng giữa, nên **giữ nguyên 8 template và model**; chạy lớn 64 task × 4 lượt
+  (9.04 s/lượt đo được → ước tính ~39 phút).
