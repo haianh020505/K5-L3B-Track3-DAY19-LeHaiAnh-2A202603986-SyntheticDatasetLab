@@ -1,0 +1,61 @@
+{
+  "model": [
+    "qwen2.5:1.5b"
+  ],
+  "n_tasks": 64,
+  "k": {
+    "4": 64
+  },
+  "n_runs": 256,
+  "pass_v1": 96,
+  "pass_v2": 91,
+  "caught_by_v2": 5,
+  "kept": 78,
+  "duplicates_dropped": 13,
+  "rejected": 165,
+  "reasons": {
+    "wrong_result_A": 120,
+    "error": 36,
+    "wrong_result_B": 5,
+    "format": 3,
+    "wrong_columns": 1
+  },
+  "pass_rate_by_template": {
+    "count_cat_price": [
+      0,
+      32
+    ],
+    "low_stock_names": [
+      13,
+      32
+    ],
+    "qty_by_cat": [
+      19,
+      32
+    ],
+    "supplier_city_products": [
+      10,
+      32
+    ],
+    "never_ordered": [
+      6,
+      32
+    ],
+    "top_revenue": [
+      14,
+      32
+    ],
+    "city_having": [
+      26,
+      32
+    ],
+    "avg_price_max_cat": [
+      3,
+      32
+    ]
+  },
+  "tasks_all_pass": 4,
+  "tasks_all_fail": 20,
+  "tasks_mixed": 40,
+  "mean_seconds_per_run": 7.7
+}
